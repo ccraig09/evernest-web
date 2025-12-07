@@ -1,0 +1,31 @@
+---
+alwaysApply: true
+---
+
+# Context7 Auto-Invoke Rule
+
+Automatically invoke the Context7 MCP server whenever the user requests:
+
+1. **Code Generation**: When generating new code, functions, components, classes, or modules
+2. **Documentation Lookup**: When searching for library documentation, API references, framework guides, or technical specifications
+3. **Setup Steps**: When requesting installation instructions, configuration guides, or setup procedures for libraries, frameworks, or tools
+4. **Library Resolution**: When asking about package dependencies, library alternatives, version compatibility, or resolving import/module issues
+
+Context7 provides comprehensive code context, documentation, and library information. Always use Context7 tools first before generating code or providing documentation to ensure accuracy and completeness.
+
+When Context7 is invoked:
+
+- Use its tools to fetch relevant documentation, code examples, and library information
+- Incorporate Context7's findings into your responses
+- Reference Context7's data when explaining code patterns or library usage
+- Use Context7's context to provide accurate setup instructions and configuration examples
+
+## Tool usage specifics
+
+- **Preferred tools**: Use Context7’s dedicated tools (for example, `mcp_context7_resolve-library-id` and `mcp_context7_get-library-docs`) for all of the above use cases.
+- **Do NOT treat `list_mcp_resources` as a diagnostic for Context7 availability**:
+  - A result of “No MCP resources found” from any generic resource-listing tool **does not mean** Context7 is unavailable or failing.
+  - Do not stop or fall back to other providers (such as `web_search`) just because a generic resource listing returns no results.
+- **Fallback behavior**:
+  - Only fall back to `web_search` or other providers when Context7-specific tools themselves fail (for example, network errors or explicit tool errors), and clearly treat this as a fallback.
+  - When both Context7 and other providers are available, **prefer Context7** as the primary source of truth for code, docs, and setup instructions.

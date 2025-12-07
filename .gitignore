@@ -1,70 +1,49 @@
 # Dependencies
 node_modules/
-/.pnp
-.pnp.js
 
-# Testing
-coverage/
-.nyc_output
-
-# Next.js
-/.next/
-/out/
-build/
-dist/
-.turbo/
-
-# Production
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# Environment variables
+# Environment
 .env
+.env.local
 .env*.local
-.env.development.local
-.env.test.local
-.env.production.local
 
-# Vercel
-.vercel
-
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
+# OS
+.DS_Store
+Thumbs.db
+.cursor/tutor/
 
 # IDE
 .vscode/
 .idea/
-*.swp
-*.swo
-*~
-.DS_Store
 
-# Prisma
-# Keep schema.prisma but ignore generated files
-/generated/
+# Logs
+*.log
+logs/
 
-# Database
-*.db
-*.db-journal
-*.sqlite
-*.sqlite3
+# Nested project git repos and dependencies
+projects/*/.git/
+projects/*/node_modules/
+projects/*/dist/
+projects/*/build/
+projects/*/out/
+projects/*/.next/
+projects/*/coverage/
 
-# OS
-Thumbs.db
-.DS_Store
+# Workshop nested dependencies
+workshop/*/node_modules/
+workshop/*/apps/*/node_modules/
 
-# Debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Hardware project dependencies  
+hardware/*/node_modules/
 
-# Misc
-.cache/
-.temp/
-.tmp/
+# Build artifacts
+dist/
+build/
+.next/
+out/
 
+# Testing
+coverage/
+
+# Temporary files
+*.tmp
+*.temp

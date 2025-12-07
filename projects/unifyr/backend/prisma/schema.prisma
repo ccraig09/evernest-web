@@ -1,0 +1,382 @@
+// Unifyr Database Schema
+// Generated with Prisma ORM
+// Last Updated: 2025-11-06
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  HOST
+  VENDOR
+  ATTENDEE
+}
+
+enum VendorApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ThreadType {
+  HOST_VENDOR    // Host and vendors communication (automatic)
+  VENDOR_VENDOR  // Vendor-to-vendor (same as HOST_VENDOR, unified thread)
+  ATTENDEE_COMMUNITY // Attendee community chat (opt-in)
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+// ============================================
+// USER MODEL
+// ============================================
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  password      String   // Hashed with bcrypt
+  name          String
+  role          UserRole
+  phone         String?
+  avatarUrl     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  eventsHosted  Event[]              @relation("EventHost")
+  vendorProfile VendorProfile?
+  eventRegistrations EventRegistration[]
+  vendorApplications VendorApplication[]
+  threadParticipants ThreadParticipant[]
+  messages      Message[]
+  savedEvents   SavedEvent[]
+  refreshTokens RefreshToken[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+// ============================================
+// REFRESH TOKEN MODEL
+// ============================================
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+// ============================================
+// VENDOR PROFILE MODEL
+// ============================================
+
+model VendorProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName String
+  description String?
+  website     String?
+  logoUrl     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("vendor_profiles")
+}
+
+// ============================================
+// EVENT MODEL
+// ============================================
+
+model Event {
+  id          String      @id @default(cuid())
+  hostId      String
+  host        User        @relation("EventHost", fields: [hostId], references: [id], onDelete: Cascade)
+  
+  // Basic Information
+  name        String
+  description String      @db.Text
+  startDate   DateTime
+  endDate     DateTime
+  status      EventStatus @default(DRAFT)
+  
+  // Location
+  location    String
+  address     String
+  city        String
+  state       String?
+  zipCode     String?
+  country     String      @default("US")
+  latitude    Float?
+  longitude   Float?
+  
+  // Event Details (Mandatory Fields)
+  expectedAttendance Int?
+  capacity          Int?
+  
+  // Parking Information
+  parkingDetails     String?  @db.Text
+  parkingLocations   Json?    // Array of parking location objects
+  parkingCosts       Json?    // Parking cost information
+  
+  // Security Information
+  securityMeasures   String?  @db.Text
+  hasMetalDetectors Boolean   @default(false)
+  hasBagCheck       Boolean   @default(false)
+  prohibitedItems   String?   @db.Text
+  
+  // Amenities
+  hasFood           Boolean   @default(false)
+  hasAlcohol        Boolean   @default(false)
+  isFamilyFriendly  Boolean   @default(false)
+  hasWiFi           Boolean   @default(false)
+  hasElectricity    Boolean   @default(false)
+  providesTables    Boolean   @default(false)
+  providesChairs    Boolean   @default(false)
+  
+  // Setup Information
+  setupTime         String?   // e.g., "8:00 AM"
+  breakdownTime     String?   // e.g., "10:00 PM"
+  
+  // Point of Contact
+  contactName       String
+  contactEmail      String
+  contactPhone      String
+  
+  // Images
+  imageUrls         String[]  // Array of image URLs
+  
+  // Timestamps
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  publishedAt       DateTime?
+  
+  // Relations
+  vendorApplications VendorApplication[]
+  registrations      EventRegistration[]
+  threads            CommunicationThread[]
+  savedEvents        SavedEvent[]
+
+  @@index([hostId])
+  @@index([startDate])
+  @@index([status])
+  @@index([city, state])
+  @@index([latitude, longitude]) // For geo-location queries
+  @@map("events")
+}
+
+// ============================================
+// VENDOR APPLICATION MODEL
+// ============================================
+
+model VendorApplication {
+  id          String                  @id @default(cuid())
+  vendorId    String
+  vendor      User                    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  eventId     String
+  event       Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  status      VendorApplicationStatus @default(PENDING)
+  
+  // Application Details
+  businessName String
+  description String?                 @db.Text
+  productsServices String?            @db.Text
+  
+  // Logistics Notes
+  setupNotes  String?                 @db.Text
+  specialRequirements String?          @db.Text
+  
+  // Timestamps
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  reviewedAt  DateTime?
+  
+  @@unique([vendorId, eventId]) // One application per vendor per event
+  @@index([vendorId])
+  @@index([eventId])
+  @@index([status])
+  @@map("vendor_applications")
+}
+
+// ============================================
+// EVENT REGISTRATION MODEL (Attendees)
+// ============================================
+
+model EventRegistration {
+  id          String   @id @default(cuid())
+  attendeeId  String
+  attendee    User     @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  // RSVP Details
+  rsvpStatus  String   @default("CONFIRMED") // CONFIRMED, MAYBE, CANCELLED
+  ticketCount Int      @default(1)
+  
+  // Opt-in for community chat
+  optedIntoCommunityChat Boolean @default(false)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([attendeeId, eventId]) // One registration per attendee per event
+  @@index([attendeeId])
+  @@index([eventId])
+  @@map("event_registrations")
+}
+
+// ============================================
+// COMMUNICATION THREAD MODEL
+// ============================================
+
+model CommunicationThread {
+  id          String     @id @default(cuid())
+  eventId     String
+  event       Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  type        ThreadType
+  
+  // Thread Metadata
+  name        String?    // Optional thread name
+  description String?    @db.Text
+  
+  // Timestamps
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  lastMessageAt DateTime?
+  
+  // Relations
+  participants ThreadParticipant[]
+  messages     Message[]
+
+  @@index([eventId])
+  @@index([type])
+  @@map("communication_threads")
+}
+
+// ============================================
+// THREAD PARTICIPANT MODEL
+// ============================================
+
+model ThreadParticipant {
+  id        String   @id @default(cuid())
+  threadId  String
+  thread    CommunicationThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Participation metadata
+  joinedAt  DateTime @default(now())
+  lastReadAt DateTime?
+  isActive  Boolean  @default(true)
+
+  @@unique([threadId, userId]) // One participation record per user per thread
+  @@index([threadId])
+  @@index([userId])
+  @@map("thread_participants")
+}
+
+// ============================================
+// MESSAGE MODEL
+// ============================================
+
+model Message {
+  id          String   @id @default(cuid())
+  threadId    String
+  thread      CommunicationThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  
+  content     String   @db.Text
+  imageUrl    String?
+  
+  // Message metadata
+  isEdited    Boolean  @default(false)
+  editedAt    DateTime?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([threadId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@map("messages")
+}
+
+// ============================================
+// SAVED EVENT MODEL (Attendee Favorites)
+// ============================================
+
+model SavedEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, eventId]) // One save per user per event
+  @@index([userId])
+  @@index([eventId])
+  @@map("saved_events")
+}
+
+// ============================================
+// ANALYTICS & REPORTING (Future Enhancement)
+// ============================================
+
+// Note: Analytics can be computed from existing tables
+// or stored in separate analytics tables for performance
+// This is a placeholder for future analytics implementation
+
+model EventAnalytics {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  
+  // Attendance Metrics
+  totalRegistrations Int @default(0)
+  confirmedAttendees Int @default(0)
+  checkedInAttendees Int @default(0)
+  
+  // Vendor Metrics
+  totalApplications  Int @default(0)
+  approvedVendors    Int @default(0)
+  
+  // Engagement Metrics
+  totalMessages      Int @default(0)
+  activeParticipants Int @default(0)
+  
+  // Timestamps
+  lastCalculatedAt   DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("event_analytics")
+}
+

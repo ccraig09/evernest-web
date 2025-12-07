@@ -1,0 +1,43 @@
+menu "D-Motion Provisioning Demo Configuration"
+
+config DMOTION_PROV_SERVICE_NAME
+    string "SoftAP provisioning service name"
+    default "DMotion-XXXX"
+
+config DMOTION_PROV_SERVICE_KEY
+    string "SoftAP provisioning service key (password)"
+    default "dmotion-pass"
+
+config DMOTION_PROV_SEC1_USERNAME
+    string "Security 1 username"
+    default "dmotion"
+
+config DMOTION_PROV_SEC1_POP
+    string "Proof of possession (Security 1)"
+    default "dmotion-pop"
+
+config DMOTION_CLOUD_BROKER_URI
+    string "Primary MQTT broker URI"
+    default "mqtts://cloud.demo.local:8883"
+
+config DMOTION_HUB_BROKER_URI
+    string "Optional hub MQTT broker URI"
+    default "mqtt://192.168.1.50:1883"
+
+config DMOTION_STA_MAX_RETRY
+    int "Maximum STA reconnect attempts before re-entering provisioning"
+    range 1 30
+    default 5
+
+config DMOTION_FAILOVER_THRESHOLD
+    int "MQTT publish failures before enabling hub-only failover"
+    range 1 10
+    default 2
+
+config DMOTION_DUAL_PUBLISH_INTERVAL_MS
+    int "Heartbeat interval (ms) for dual publish demo task"
+    range 1000 60000
+    default 15000
+
+endmenu
+

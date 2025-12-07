@@ -1,0 +1,28 @@
+# Allow .env files
+!.env
+!.env.*
+
+# Ignore node_modules
+node_modules/
+
+# Ignore build outputs
+dist/
+build/
+.next/
+
+# Ignore logs
+*.log
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Ignore temporary files
+*.tmp
+*.temp

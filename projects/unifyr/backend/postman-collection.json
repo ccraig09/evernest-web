@@ -1,0 +1,842 @@
+{
+  "info": {
+    "name": "Unifyr API",
+    "description": "Complete API collection for Unifyr event platform backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Check API health status"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register - HOST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"host@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"name\": \"Event Host\",\n  \"role\": \"HOST\",\n  \"phone\": \"+1234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new HOST user"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('token', response.token);",
+                  "    pm.collectionVariables.set('refresh_token', response.refreshToken);",
+                  "    pm.collectionVariables.set('user_id', response.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register - VENDOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"vendor@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"name\": \"John Vendor\",\n  \"role\": \"VENDOR\",\n  \"phone\": \"+1234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new VENDOR user"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('vendor_token', response.token);",
+                  "    pm.collectionVariables.set('vendor_refresh_token', response.refreshToken);",
+                  "    pm.collectionVariables.set('vendor_id', response.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register - ATTENDEE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"attendee@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"name\": \"Jane Attendee\",\n  \"role\": \"ATTENDEE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new ATTENDEE user"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('attendee_token', response.token);",
+                  "    pm.collectionVariables.set('attendee_refresh_token', response.refreshToken);",
+                  "    pm.collectionVariables.set('attendee_id', response.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"host@example.com\",\n  \"password\": \"SecurePassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Login user and get JWT tokens"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('token', response.token);",
+                  "    pm.collectionVariables.set('refresh_token', response.refreshToken);",
+                  "    pm.collectionVariables.set('user_id', response.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "refresh"]
+            },
+            "description": "Refresh access token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('token', response.token);",
+                  "    pm.collectionVariables.set('refresh_token', response.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "logout"]
+            },
+            "description": "Logout user and invalidate refresh token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/me",
+              "host": ["{{base_url}}"],
+              "path": ["users", "me"]
+            },
+            "description": "Get current user profile"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"phone\": \"+1234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/me",
+              "host": ["{{base_url}}"],
+              "path": ["users", "me"]
+            },
+            "description": "Update current user profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "List Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events?page=1&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["events"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get list of events with pagination"
+          }
+        },
+        {
+          "name": "Get Event",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:id",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Get detailed information about a specific event"
+          }
+        },
+        {
+          "name": "Create Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tulsa Food Festival\",\n  \"description\": \"Annual food festival featuring local vendors\",\n  \"startDate\": \"2025-12-15T10:00:00Z\",\n  \"endDate\": \"2025-12-15T18:00:00Z\",\n  \"location\": \"Tulsa Convention Center\",\n  \"address\": \"100 Civic Center\",\n  \"city\": \"Tulsa\",\n  \"state\": \"OK\",\n  \"zipCode\": \"74103\",\n  \"latitude\": 36.1540,\n  \"longitude\": -95.9928,\n  \"expectedAttendance\": 5000,\n  \"capacity\": 6000,\n  \"parkingDetails\": \"Parking available in garage A and B\",\n  \"parkingLocations\": [{\n    \"name\": \"Garage A\",\n    \"address\": \"101 Main St\",\n    \"cost\": 20,\n    \"type\": \"garage\"\n  }],\n  \"securityMeasures\": \"Metal detectors at all entrances\",\n  \"hasMetalDetectors\": true,\n  \"hasBagCheck\": true,\n  \"prohibitedItems\": \"No weapons, no outside food\",\n  \"hasFood\": true,\n  \"hasAlcohol\": true,\n  \"isFamilyFriendly\": true,\n  \"hasWiFi\": true,\n  \"hasElectricity\": true,\n  \"providesTables\": true,\n  \"providesChairs\": false,\n  \"setupTime\": \"8:00 AM\",\n  \"breakdownTime\": \"10:00 PM\",\n  \"contactName\": \"Jane Smith\",\n  \"contactEmail\": \"jane@example.com\",\n  \"contactPhone\": \"+1234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            },
+            "description": "Create a new event (HOST only)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('event_id', response.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Event",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Event Name\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/:id",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Update an existing event (HOST, owner only)"
+          }
+        },
+        {
+          "name": "Publish Event",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:id/publish",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":id", "publish"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Publish a draft event (HOST, owner only)"
+          }
+        },
+        {
+          "name": "Delete Event",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:id",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Delete an event (HOST, owner only)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vendor Applications",
+      "item": [
+        {
+          "name": "Create Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"businessName\": \"Tulsa BBQ Co\",\n  \"description\": \"Award-winning BBQ with 10 years experience\",\n  \"productsServices\": \"BBQ plates, sandwiches, sides\",\n  \"setupNotes\": \"Need 10x10 space\",\n  \"specialRequirements\": \"Access to electrical outlet\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/vendor-applications",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "vendor-applications"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Submit a vendor application (VENDOR role required)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('application_id', response.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Applications (HOST)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/vendor-applications",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "vendor-applications"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Get vendor applications for an event (HOST role, must be event owner)"
+          }
+        },
+        {
+          "name": "Approve Application",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/vendor-applications/:applicationId/approve",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "vendor-applications", ":applicationId", "approve"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                },
+                {
+                  "key": "applicationId",
+                  "value": "{{application_id}}"
+                }
+              ]
+            },
+            "description": "Approve a vendor application (HOST role, must be event owner)"
+          }
+        },
+        {
+          "name": "Reject Application",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Application does not meet requirements\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/vendor-applications/:applicationId/reject",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "vendor-applications", ":applicationId", "reject"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                },
+                {
+                  "key": "applicationId",
+                  "value": "{{application_id}}"
+                }
+              ]
+            },
+            "description": "Reject a vendor application (HOST role, must be event owner)"
+          }
+        },
+        {
+          "name": "Get My Applications (VENDOR)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/applications",
+              "host": ["{{base_url}}"],
+              "path": ["vendor", "applications"]
+            },
+            "description": "Get current user's vendor applications (VENDOR role required)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Event Registrations",
+      "item": [
+        {
+          "name": "Register for Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rsvpStatus\": \"CONFIRMED\",\n  \"ticketCount\": 2,\n  \"optedIntoCommunityChat\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/register",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "register"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Register/RSVP for an event (ATTENDEE role required)"
+          }
+        },
+        {
+          "name": "Cancel Registration",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/register",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "register"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Cancel event registration (ATTENDEE role required)"
+          }
+        },
+        {
+          "name": "Get My Registrations (ATTENDEE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendee/registrations",
+              "host": ["{{base_url}}"],
+              "path": ["attendee", "registrations"]
+            },
+            "description": "Get current user's event registrations (ATTENDEE role required)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Communication Threads",
+      "item": [
+        {
+          "name": "Get Event Threads",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/threads",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "threads"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                }
+              ]
+            },
+            "description": "Get all threads for an event"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.length > 0) {",
+                  "      pm.collectionVariables.set('thread_id', response[0].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Thread",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/threads/:threadId?page=1&limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["threads", ":threadId"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "threadId",
+                  "value": "{{thread_id}}"
+                }
+              ]
+            },
+            "description": "Get thread details with messages"
+          }
+        },
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"What time should we arrive for setup?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/threads/:threadId/messages",
+              "host": ["{{base_url}}"],
+              "path": ["threads", ":threadId", "messages"],
+              "variable": [
+                {
+                  "key": "threadId",
+                  "value": "{{thread_id}}"
+                }
+              ]
+            },
+            "description": "Send a message to a thread"
+          }
+        },
+        {
+          "name": "Join Thread",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events/:eventId/threads/:threadId/join",
+              "host": ["{{base_url}}"],
+              "path": ["events", ":eventId", "threads", ":threadId", "join"],
+              "variable": [
+                {
+                  "key": "eventId",
+                  "value": "{{event_id}}"
+                },
+                {
+                  "key": "threadId",
+                  "value": "{{thread_id}}"
+                }
+              ]
+            },
+            "description": "Join a thread (for ATTENDEE_COMMUNITY threads, opt-in)"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001/api/v1",
+      "disabled": false
+    },
+    {
+      "key": "token",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "event_id",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "application_id",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "thread_id",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "vendor_token",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "vendor_refresh_token",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "vendor_id",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "attendee_token",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "attendee_refresh_token",
+      "value": "",
+      "disabled": false
+    },
+    {
+      "key": "attendee_id",
+      "value": "",
+      "disabled": false
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-add Bearer token if available and not already set",
+          "const token = pm.collectionVariables.get('token');",
+          "if (token && !pm.request.headers.has('Authorization')) {",
+          "    pm.request.headers.add({",
+          "        key: 'Authorization',",
+          "        value: 'Bearer ' + token",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Validate response status codes",
+          "pm.test('Status code is successful', function () {",
+          "    pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]);",
+          "});"
+        ]
+      }
+    }
+  ]
+}
+

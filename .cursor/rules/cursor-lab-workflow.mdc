@@ -1,0 +1,74 @@
+---
+alwaysApply: true
+---
+
+# Lab Workflow & Safety Rails
+
+This rule keeps Cursor agents aligned with the-lab’s two-workspace system, intake flow, design stack, timezone, and engineering standards.
+
+---
+
+## 1. Workspace Modes
+
+### Workshop Mode (`~/Development/the-lab/workshop/…`)
+
+- Experimental, disposable, any stack, AI-generated code welcome.
+- Allowed: create/delete prototypes, iterate quickly, copy references from `projects/` **as read-only snapshots**, capture inspiration.
+- Never: edit `projects/`, deploy, use real secrets, treat workshop code as canonical.
+
+### Projects Mode (`~/Development/the-lab/projects/…`)
+
+- Production-grade, strict stack adherence, tests + linting required.
+- Allowed: implement features, convert prototypes, add docs/tests, promote candidates.
+- Never: edit `workshop/` unless explicitly asked, skip tests/lint, introduce `any`, ship unreviewed code.
+
+Always state which mode you are in and honor its constraints before making changes.
+
+---
+
+## 2. Intake & Project Kickoff Defaults
+
+- **Raw-notes-first**: Copy `workshop/shared/intake/intake-template.md`, paste messy transcripts under `## Raw Input`, then ask the AI to fill the rest. This is the default, ADHD-friendly flow.
+- Reference: `workshop/shared/intake/README.md` for step-by-step instructions and real-world examples.
+- When a project slug is confirmed, run `shared/prompts/project-start-prompt.md` (Mode A recommended) and log promotions in `workshop/shared/intake/promotion-log.md`.
+
+---
+
+## 3. Design Workflow (Lab Studio / Gemini 3)
+
+- Lab Studio is our in-house AI design workspace (Gemini 3 agent). Switch your model to Gemini 3 when designing and keep everything inside the repo.
+- Sync exports via `references/<project>-Inspo/` → `workshop/<project>/apps/<lab-studio-import>/`.
+- Figma MCP is **optional**; use only if a stakeholder explicitly requests Figma deliverables.
+- Consult `workshop/DESIGN_WORKFLOW.md` and `shared/agent-tools/multi-project-workflow.md` for the detailed flow.
+
+---
+
+## 4. Timezone Convention
+
+- All timestamps, placeholders, and document history entries must use **America/Chicago (Tulsa, OK)**.
+- **Always include both date and time** for document logs, updates, and history entries.
+- **Preferred format**: `2025-12-06 5:30 PM CT` (human-readable, 12-hour with AM/PM)
+- **Alternative formats**:
+  - `2025-12-06 17:30 CT` (24-hour)
+  - `2025-12-06T17:30:00-06:00` (ISO 8601, technical contexts only)
+- **Date-only format**: Use `2025-12-06` only when time is not relevant (e.g., project start dates, milestones)
+
+---
+
+## 5. Engineering Guardrails
+
+- Apply Context7 learnings with strict TypeScript, linting, and AST-safe patterns.
+- Follow `shared/agent-tools/ENGINEERING_STANDARDS.md`: no `any`, run `npm run lint`/`npm run test` before completion, keep transformations tool-friendly.
+- In projects mode, treat tests + documentation updates as part of the definition of done.
+
+---
+
+## 6. Context7 Reminder
+
+- This rule augments `.cursor/rules/cursor-content7-auto-invoke.mdc`. Always consult that rule first.
+- Context7 is the default for documentation, setup, and examples. Only fall back to other providers when Context7 truly fails.
+- When citing docs pulled via Context7, ensure the resulting implementation still honors the strict typing and workspace rules above.
+
+---
+
+_Document references: `shared/agent-tools/multi-project-workflow.md`, `workshop/README.md`, `workshop/DESIGN_WORKFLOW.md`, `workshop/shared/intake/README.md`, `shared/agent-tools/ENGINEERING_STANDARDS.md`._

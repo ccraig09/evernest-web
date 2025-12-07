@@ -1,0 +1,23 @@
+services:
+  postgres:
+    # Lightweight Postgres instance for local dev, data persisted in docker volume below
+    image: postgres:14-alpine
+    container_name: unifyr-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: unifyr
+      POSTGRES_PASSWORD: unifyr
+      POSTGRES_DB: unifyr_dev
+    ports:
+      # Host 5433 -> Container 5432 so we don't collide with a local Postgres install
+      - "5433:5432"
+    volumes:
+      - unifyr_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unifyr -d unifyr_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  unifyr_postgres_data:

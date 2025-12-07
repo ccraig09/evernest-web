@@ -1,0 +1,562 @@
+// Money Shepherd - Prisma Schema
+// Spiritual finance management platform
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// ENUMS
+// =============================================================================
+
+enum AuthProvider {
+  LOCAL
+  SUPABASE
+  CLERK
+  OTHER
+}
+
+enum HouseholdMode {
+  SOLO
+  COUPLE
+}
+
+enum HouseholdMemberRole {
+  OWNER
+  PARTNER
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+  BNPL
+  CASH_APP
+  INVESTMENT
+  OTHER
+}
+
+enum TransactionCategory {
+  INCOME
+  BILLS
+  FOOD
+  TRANSPORTATION
+  DEBT
+  KIDS
+  TRAVEL
+  GIVING
+  ENTERTAINMENT
+  SHOPPING
+  HEALTH
+  PERSONAL
+  OTHER
+}
+
+enum TransactionStatus {
+  PENDING
+  POSTED
+  VOIDED
+}
+
+enum TransactionSource {
+  MANUAL
+  CSV_IMPORT
+  PDF_IMPORT
+  PLAID
+}
+
+enum EnvelopeGroup {
+  ESSENTIALS
+  DEBT_FREEDOM
+  FAMILY
+  PERSONAL
+  GENEROSITY
+  GOALS
+  OTHER
+}
+
+enum EnvelopePeriod {
+  MONTHLY
+  WEEKLY
+  CUSTOM
+}
+
+enum AssetClass {
+  STOCK
+  ETF
+  MUTUAL_FUND
+  CRYPTO
+  CASH
+  OTHER
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum BillingProvider {
+  NONE
+  STRIPE
+  PADDLE
+  INTERNAL
+}
+
+enum AiFeature {
+  STATEMENT_PARSING
+  CATEGORIZATION
+  INSIGHTS
+  SPIRITUAL_REFLECTION
+}
+
+enum InsightType {
+  SPENDING_PATTERN
+  BNPL_INVENTORY
+  SUBSCRIPTION_AUDIT
+  CASH_FLOW_ALERT
+  GOAL_PROGRESS
+  SPIRITUAL_ENCOURAGEMENT
+}
+
+enum ImportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ImportFileType {
+  CSV
+  PDF
+}
+
+// =============================================================================
+// USER & AUTHENTICATION
+// =============================================================================
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  emailVerifiedAt     DateTime?
+  passwordHash        String?   // Nullable for external auth providers
+  authProvider        AuthProvider @default(LOCAL)
+  authProviderUserId  String?   // External provider's user ID
+
+  // Profile
+  firstName           String
+  lastName            String
+  displayName         String
+  avatarUrl           String?
+  spiritualPreferences Json?    // { scriptureEnabled, prayerPromptsEnabled, preferredTranslation }
+
+  // Refresh token for JWT auth
+  refreshTokenHash    String?
+
+  // Timestamps
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // Relations
+  householdMembers    HouseholdMember[]
+  createdTransactions Transaction[]     @relation("CreatedByUser")
+  splitAllocations    SplitTransaction[] @relation("AllocatedToUser")
+  ownedEnvelopes      Envelope[]        @relation("EnvelopeOwner")
+  aiUsageLogs         AIUsageLog[]
+  insights            Insight[]
+  statementImports    StatementImport[]
+
+  @@index([email])
+  @@index([authProvider, authProviderUserId])
+}
+
+// =============================================================================
+// HOUSEHOLD & MEMBERSHIP
+// =============================================================================
+
+model Household {
+  id        String        @id @default(cuid())
+  name      String
+  slug      String?       @unique
+  mode      HouseholdMode @default(SOLO)
+
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  // Relations
+  members       HouseholdMember[]
+  accounts      Account[]
+  transactions  Transaction[]
+  envelopes     Envelope[]
+  investments   Investment[]
+  subscription  Subscription?
+  aiUsageLogs   AIUsageLog[]
+  insights      Insight[]
+  statementImports StatementImport[]
+}
+
+model HouseholdMember {
+  id          String              @id @default(cuid())
+  householdId String
+  userId      String
+  role        HouseholdMemberRole @default(PARTNER)
+
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  // Relations
+  household   Household           @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, userId])
+  @@index([userId])
+}
+
+// =============================================================================
+// ACCOUNTS (Bank, Credit, BNPL, Investment)
+// =============================================================================
+
+model Account {
+  id              String      @id @default(cuid())
+  householdId     String
+  type            AccountType
+  name            String
+  institutionName String?
+  last4           String?     // Last 4 digits of account number
+  currency        String      @default("USD")
+
+  // Balances
+  currentBalance   Decimal?   @db.Decimal(19, 4)
+  availableBalance Decimal?   @db.Decimal(19, 4)
+
+  // Plaid integration
+  isLinked          Boolean   @default(false)
+  plaidItemId       String?
+  externalAccountId String?
+
+  // Soft delete
+  archivedAt DateTime?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  investments  Investment[]
+  statementImports StatementImport[]
+
+  @@index([householdId])
+  @@index([plaidItemId])
+}
+
+// =============================================================================
+// TRANSACTIONS
+// =============================================================================
+
+model Transaction {
+  id              String             @id @default(cuid())
+  householdId     String
+  accountId       String
+  createdByUserId String?
+
+  // Transaction details
+  transactionDate DateTime
+  postedAt        DateTime?
+  amount          Decimal            @db.Decimal(19, 4) // Negative for expenses, positive for income
+  currency        String             @default("USD")
+
+  // Description & categorization
+  originalDescription    String
+  normalizedMerchantName String?
+  category               TransactionCategory?
+  status                 TransactionStatus    @default(POSTED)
+  source                 TransactionSource    @default(MANUAL)
+
+  // Review status
+  isReviewed Boolean @default(false)
+  notes      String?
+
+  // Simple envelope assignment (for non-split transactions)
+  envelopeId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  household     Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account       Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdByUser User?              @relation("CreatedByUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  envelope      Envelope?          @relation(fields: [envelopeId], references: [id], onDelete: SetNull)
+  splits        SplitTransaction[]
+
+  @@index([householdId])
+  @@index([accountId])
+  @@index([transactionDate])
+  @@index([category])
+  @@index([isReviewed])
+}
+
+// =============================================================================
+// SPLIT TRANSACTIONS (for envelope splits and couples mode)
+// =============================================================================
+
+model SplitTransaction {
+  id                String   @id @default(cuid())
+  transactionId     String
+  envelopeId        String
+  allocatedAmount   Decimal  @db.Decimal(19, 4)
+  allocatedToUserId String?  // For private envelopes in couples mode
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  transaction     Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  envelope        Envelope    @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+  allocatedToUser User?       @relation("AllocatedToUser", fields: [allocatedToUserId], references: [id], onDelete: SetNull)
+
+  @@index([transactionId])
+  @@index([envelopeId])
+}
+
+// =============================================================================
+// ENVELOPES (Budget Categories)
+// =============================================================================
+
+model Envelope {
+  id          String        @id @default(cuid())
+  householdId String
+  name        String
+  emoji       String?
+  group       EnvelopeGroup @default(OTHER)
+
+  // Budget target
+  targetAmount Decimal       @db.Decimal(19, 4) @default(0)
+  period       EnvelopePeriod @default(MONTHLY)
+
+  // Privacy (for couples mode)
+  isPrivate    Boolean @default(false)
+  ownerUserId  String? // If private, which user owns this envelope
+
+  // Ordering
+  priority Int @default(0)
+
+  // Soft delete
+  archivedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  household    Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  ownerUser    User?              @relation("EnvelopeOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+  splits       SplitTransaction[]
+
+  @@index([householdId])
+  @@index([group])
+}
+
+// =============================================================================
+// INVESTMENTS (Read-Only Overview)
+// =============================================================================
+
+model Investment {
+  id          String     @id @default(cuid())
+  householdId String
+  accountId   String?    // Link to investment account
+
+  // Investment details
+  provider   String?    // e.g., "Vanguard", "Robinhood"
+  symbol     String?
+  name       String
+  assetClass AssetClass @default(OTHER)
+
+  // Holdings
+  quantity     Decimal? @db.Decimal(19, 8)
+  costBasis    Decimal? @db.Decimal(19, 4)
+  currentPrice Decimal? @db.Decimal(19, 4)
+  currentValue Decimal? @db.Decimal(19, 4)
+  currency     String   @default("USD")
+
+  // Snapshot timestamp
+  asOf DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account   Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([householdId])
+  @@index([accountId])
+  @@index([assetClass])
+}
+
+// =============================================================================
+// PRICING & SUBSCRIPTIONS
+// =============================================================================
+
+model PricingTier {
+  id   String @id @default(cuid())
+  code String @unique // e.g., "FREE", "STEWARD", "SHEPHERD_PLUS"
+  name String
+
+  // Pricing
+  monthlyPriceCents Int    @default(0)
+  currency          String @default("USD")
+
+  // Limits
+  maxHouseholds           Int @default(1)
+  maxMembersPerHousehold  Int @default(1)
+
+  // AI usage limits (BigInt for token counts)
+  monthlyAiTokenLimit4o     BigInt? // GPT-4o tokens per month
+  monthlyAiTokenLimit4oMini BigInt? // GPT-4o-mini tokens per month
+  maxInsightsPerMonth       Int?
+
+  // Feature flags
+  enableInvestments    Boolean @default(false)
+  enableCouplesHuddle  Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id            String             @id @default(cuid())
+  householdId   String             @unique
+  pricingTierId String
+
+  // Status
+  status SubscriptionStatus @default(ACTIVE)
+
+  // Billing provider
+  billingProvider       BillingProvider @default(NONE)
+  billingCustomerId     String?
+  billingSubscriptionId String?
+
+  // Billing period
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  trialEndsAt        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  household   Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  pricingTier PricingTier @relation(fields: [pricingTierId], references: [id])
+
+  @@index([pricingTierId])
+}
+
+// =============================================================================
+// AI USAGE & INSIGHTS
+// =============================================================================
+
+model AIUsageLog {
+  id          String    @id @default(cuid())
+  householdId String
+  userId      String?   // Nullable for system-initiated calls
+
+  // Model info
+  model   String    // e.g., "gpt-4o", "gpt-4o-mini"
+  feature AiFeature
+
+  // Token usage
+  promptTokens     Int @default(0)
+  completionTokens Int @default(0)
+  totalTokens      Int @default(0)
+
+  // Cost tracking
+  costCents Int    @default(0)
+  currency  String @default("USD")
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([householdId])
+  @@index([createdAt])
+  @@index([model])
+}
+
+model Insight {
+  id          String      @id @default(cuid())
+  householdId String
+  userId      String?     // Author or last viewer
+
+  // Content
+  type  InsightType
+  title String
+  body  String          @db.Text // Can contain markdown or JSON for rich content
+
+  // Related entities (optional links)
+  relatedAccountId     String?
+  relatedEnvelopeId    String?
+  relatedTransactionId String?
+
+  // Status
+  pinned      Boolean   @default(false)
+  dismissedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([householdId])
+  @@index([type])
+  @@index([dismissedAt])
+}
+
+// =============================================================================
+// IMPORTS (CSV/PDF Statement Imports)
+// =============================================================================
+
+model StatementImport {
+  id          String       @id @default(cuid())
+  householdId String
+  accountId   String
+  userId      String
+
+  // File info
+  fileName String
+  fileType ImportFileType
+
+  // Status
+  status       ImportStatus @default(PENDING)
+  rowsImported Int          @default(0)
+  errorLog     String?      @db.Text
+
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Relations
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
+  @@index([accountId])
+  @@index([status])
+}
+

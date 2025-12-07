@@ -1,0 +1,37 @@
+services:
+  db:
+    # PostgreSQL 16 for local development
+    image: postgres:16-alpine
+    container_name: money-shepherd-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: money_shepherd
+      POSTGRES_PASSWORD: money_shepherd
+      POSTGRES_DB: money_shepherd_dev
+    ports:
+      # Host 5434 -> Container 5432 to avoid collisions with other projects
+      - "5434:5432"
+    volumes:
+      - money_shepherd_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U money_shepherd -d money_shepherd_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional: pgAdmin for database management (uncomment to use)
+  # pgadmin:
+  #   image: dpage/pgadmin4:latest
+  #   container_name: money-shepherd-pgadmin
+  #   restart: unless-stopped
+  #   environment:
+  #     PGADMIN_DEFAULT_EMAIL: admin@moneyshepherd.local
+  #     PGADMIN_DEFAULT_PASSWORD: admin
+  #   ports:
+  #     - "5050:80"
+  #   depends_on:
+  #     - db
+
+volumes:
+  money_shepherd_postgres_data:
+

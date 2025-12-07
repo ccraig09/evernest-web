@@ -1,0 +1,40 @@
+# Common backend workflows for Unifyr
+set shell := ["bash", "-c"]
+
+# ── Infra (Postgres in Docker) ────────────────────────────────────────────────
+
+@up:
+  # Bring up Postgres in the background so Nest can connect
+  docker compose up -d postgres
+
+@dev:
+  # Start Postgres (foreground) and stream logs for quick debugging
+  docker compose up postgres
+
+@down:
+  # Stop containers at the end of the day (data stays in the volume)
+  docker compose down
+
+# ── App + DB combined (frontend-dev friendly) ────────────────────────────────
+
+@dev-stack: up
+  # Start Postgres in Docker, then run Nest in watch mode
+  pnpm start:dev
+
+# ── Prisma / DB workflows ────────────────────────────────────────────────────
+
+@studio:
+  # Open Prisma Studio against the dockerized database
+  pnpm db:studio
+
+@migrate:
+  # Apply pending Prisma migrations (creates SQL + runs it)
+  pnpm db:migrate
+
+@deploy-migrations:
+  # Apply existing migrations only (CI/prod-style)
+  pnpm db:migrate:deploy
+
+@reset-db:
+  # Drop & recreate the dev database (DANGER: wipes data)
+  pnpm db:reset
